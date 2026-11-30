@@ -5,15 +5,16 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status, permissions
 from .authentication import FirebaseAuthentication
-from .models import User, ActivityLog, Lead, Project, FinancialRecord, LeaveRequest, Meeting, Task, Invoice, LineItem
-from .serializers import LeadSerializer, ProjectSerializer, FinancialRecordSerializer, LeaveRequestSerializer, MeetingSerializer, TaskSerializer, InvoiceSerializer, LineItemSerializer, ActivityLogSerializer, UserSerializer
+from .models import User, ActivityLog, Lead, Project, FinancialRecord, LeaveRequest, Meeting, Task, Invoice, LineItem, Circular
+from .serializers import LeadSerializer, ProjectSerializer, FinancialRecordSerializer, LeaveRequestSerializer, MeetingSerializer, TaskSerializer, InvoiceSerializer, LineItemSerializer, ActivityLogSerializer, UserSerializer, CircularSerializer
 from firebase_admin import auth as firebase_auth
-from django.db import transaction
-from django.db.models import Q, Sum
+from django.db.models import Sum, Q
 from django.http import HttpResponse
 import logging
 from django.utils import timezone
+from django.db import transaction
 from datetime import timedelta
+import csv
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.units import inch
@@ -36,23 +37,6 @@ class IsManagerOrHigher(permissions.BasePermission):
     def has_permission(self, request, view):
         return request.user.is_authenticated and request.user.role in ['CEO', 'HR', 'Manager']
 
-class UserViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = User.objects.all()
-    serializer_class = UserSerializer # You'll need to create this serializer
-    authentication_classes = [FirebaseAuthentication]
-    permission_classes = [permissions.IsAuthenticated]
-
-    def get_queryset(self):
-        queryset = User.objects.all()
-        search_query = self.request.query_params.get('search', None)
-        if search_query is not None:
-            queryset = queryset.filter(
-                Q(first_name__icontains=search_query)
-                | Q(last_name__icontains=search_query)
-                | Q(email__icontains=search_query)
-            )
-        return queryset
-
 class ProfileView(APIView):
     authentication_classes = [FirebaseAuthentication]
     permission_classes = [permissions.IsAuthenticated]
@@ -63,13 +47,87 @@ class ProfileView(APIView):
     def patch(self, request):
         serializer = UserSerializer(request.user, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        user = serializer.save()
+        serializer.save()
+        return Response(serializer.data)
+
+
+class UserViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = User.objects.all()
+    serializer_class = UserSerializer # You'll need to create this serializer
+    authentication_classes = [FirebaseAuthentication]
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        queryset = User.objects.all()
+        search_query = self.request.query_params.get('search', None)
+        if search_query:
+            queryset = queryset.filter(
+                Q(email__icontains=search_query)
+                | Q(first_name__icontains=search_query)
+                | Q(last_name__icontains=search_query)
+            )
+        return queryset
+
+
+class CircularViewSet(viewsets.ModelViewSet):
+    queryset = Circular.objects.all()
+    serializer_class = CircularSerializer
+    authentication_classes = [FirebaseAuthentication]
+
+    def get_permissions(self):
+        if self.action in ['list', 'retrieve']:
+            permission_classes = [permissions.IsAuthenticated]
+        else:
+            permission_classes = [CircularManagerPermission]
+        return [permission() for permission in permission_classes]
+
+    def perform_create(self, serializer):
+        year = timezone.now().year
+        with transaction.atomic():
+            year_prefix = f"QMX-{year}-"
+            latest = Circular.objects.select_for_update().filter(
+                reference_number__startswith=year_prefix
+            ).order_by('-reference_number').first()
+
+            if latest:
+                try:
+                    sequence = int(latest.reference_number.rsplit('-', 1)[1]) + 1
+                except (ValueError, IndexError):
+                    sequence = 1
+            else:
+                sequence = 1
+
+            circular = serializer.save(
+                issued_by=self.request.user,
+                reference_number=f"{year_prefix}{sequence:03d}",
+            )
+
+            ActivityLog.objects.create(
+                actor=self.request.user,
+                action="Released Circular",
+                details=f"Circular '{circular.title}' ({circular.reference_number}) released"
+            )
+
+    def perform_update(self, serializer):
+        circular = serializer.save()
         ActivityLog.objects.create(
-            actor=request.user,
-            action="Updated Profile",
-            details=f"{request.user.name} updated personal settings.",
+            actor=self.request.user,
+            action="Updated Circular",
+            details=f"Circular '{circular.title}' ({circular.reference_number}) updated"
         )
-        return Response(UserSerializer(user).data)
+
+    def perform_destroy(self, instance):
+        ActivityLog.objects.create(
+            actor=self.request.user,
+            action="Deleted Circular",
+            details=f"Circular '{instance.title}' ({instance.reference_number}) deleted"
+        )
+        instance.delete()
+
+
+class CircularManagerPermission(permissions.BasePermission):
+    def has_permission(self, request, view):
+        return request.user.is_authenticated and request.user.role in ['CEO', 'HR', 'Dept Head']
 
 # --- 5. LEAD MANAGEMENT ---
 class LeadViewSet(viewsets.ModelViewSet):
@@ -133,23 +191,6 @@ class LeadViewSet(viewsets.ModelViewSet):
             details=f"Lead: {lead.client_name} status changed to {lead.status} by {request.user.email}"
         )
         return Response({'message': 'Lead updated.'})
-
-    def perform_update(self, serializer):
-        lead = serializer.save()
-        ActivityLog.objects.create(
-            actor=self.request.user,
-            action="Updated Lead",
-            details=f"Lead '{lead.client_name}' updated by {self.request.user.email}",
-        )
-
-    def perform_destroy(self, instance):
-        title = instance.client_name or instance.company_name or instance.pk
-        instance.delete()
-        ActivityLog.objects.create(
-            actor=self.request.user,
-            action="Deleted Lead",
-            details=f"Lead '{title}' deleted by {self.request.user.email}",
-        )
 
     @action(detail=True, methods=['post'])
     def convert_to_project(self, request, pk=None):
@@ -228,15 +269,6 @@ class ProjectViewSet(viewsets.ModelViewSet):
             details=f"Project '{project.name}' updated by {self.request.user.email}"
         )
 
-    def perform_destroy(self, instance):
-        name = instance.name
-        instance.delete()
-        ActivityLog.objects.create(
-            actor=self.request.user,
-            action="Deleted Project",
-            details=f"Project '{name}' deleted by {self.request.user.email}",
-        )
-
     @action(detail=True, methods=['post'], url_path='assign-users')
     def assign_users(self, request, pk=None):
         project = self.get_object()
@@ -273,31 +305,6 @@ class InvoiceViewSet(viewsets.ModelViewSet):
     serializer_class = InvoiceSerializer
     authentication_classes = [FirebaseAuthentication]
     permission_classes = [IsManagerOrHigher]
-
-    def perform_create(self, serializer):
-        invoice = serializer.save()
-        ActivityLog.objects.create(
-            actor=self.request.user,
-            action="Created Invoice",
-            details=f"Invoice '{invoice.invoice_number}' created by {self.request.user.email}",
-        )
-
-    def perform_update(self, serializer):
-        invoice = serializer.save()
-        ActivityLog.objects.create(
-            actor=self.request.user,
-            action="Updated Invoice",
-            details=f"Invoice '{invoice.invoice_number}' updated by {self.request.user.email}",
-        )
-
-    def perform_destroy(self, instance):
-        invoice_number = instance.invoice_number
-        instance.delete()
-        ActivityLog.objects.create(
-            actor=self.request.user,
-            action="Deleted Invoice",
-            details=f"Invoice '{invoice_number}' deleted by {self.request.user.email}",
-        )
 
     @action(detail=True, methods=['get'], url_path='download-pdf')
     def download_pdf(self, request, pk=None):
@@ -381,31 +388,6 @@ class LineItemViewSet(viewsets.ModelViewSet):
     authentication_classes = [FirebaseAuthentication]
     permission_classes = [IsCEOOrHR]
 
-    def perform_create(self, serializer):
-        item = serializer.save()
-        ActivityLog.objects.create(
-            actor=self.request.user,
-            action="Created Invoice Line Item",
-            details=f"Line item '{item.description}' created by {self.request.user.email}",
-        )
-
-    def perform_update(self, serializer):
-        item = serializer.save()
-        ActivityLog.objects.create(
-            actor=self.request.user,
-            action="Updated Invoice Line Item",
-            details=f"Line item '{item.description}' updated by {self.request.user.email}",
-        )
-
-    def perform_destroy(self, instance):
-        description = instance.description
-        instance.delete()
-        ActivityLog.objects.create(
-            actor=self.request.user,
-            action="Deleted Invoice Line Item",
-            details=f"Line item '{description}' deleted by {self.request.user.email}",
-        )
-
 class ActivityLogViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = ActivityLog.objects.all().order_by('-timestamp')
     serializer_class = ActivityLogSerializer
@@ -430,23 +412,6 @@ class FinanceViewSet(viewsets.ModelViewSet):
             details=f"Finance record added by {request.user.email}"
         )
         return response
-
-    def perform_update(self, serializer):
-        record = serializer.save()
-        ActivityLog.objects.create(
-            actor=self.request.user,
-            action="Updated Finance Record",
-            details=f"Finance record {record.id} updated by {self.request.user.email}",
-        )
-
-    def perform_destroy(self, instance):
-        record_id = instance.id
-        instance.delete()
-        ActivityLog.objects.create(
-            actor=self.request.user,
-            action="Deleted Finance Record",
-            details=f"Finance record {record_id} deleted by {self.request.user.email}",
-        )
 
     def get_queryset(self):
         return FinancialRecord.objects.all().order_by('-date')
@@ -519,23 +484,6 @@ class LeaveViewSet(viewsets.ModelViewSet):
             return Response({'message': 'Leave rejected.'})
         return Response({'error': 'Unauthorized'}, status=403)
 
-    def perform_update(self, serializer):
-        leave = serializer.save()
-        ActivityLog.objects.create(
-            actor=self.request.user,
-            action="Updated Leave Request",
-            details=f"Leave request {leave.id} updated by {self.request.user.email}",
-        )
-
-    def perform_destroy(self, instance):
-        leave_id = instance.id
-        instance.delete()
-        ActivityLog.objects.create(
-            actor=self.request.user,
-            action="Deleted Leave Request",
-            details=f"Leave request {leave_id} deleted by {self.request.user.email}",
-        )
-
 # --- 9. MEETING MANAGEMENT ---
 class MeetingViewSet(viewsets.ModelViewSet):
     serializer_class = MeetingSerializer
@@ -554,23 +502,6 @@ class MeetingViewSet(viewsets.ModelViewSet):
             details=f"Meeting scheduled by {request.user.email}"
         )
         return response
-
-    def perform_update(self, serializer):
-        meeting = serializer.save()
-        ActivityLog.objects.create(
-            actor=self.request.user,
-            action="Updated Meeting",
-            details=f"Meeting '{meeting.title}' updated by {self.request.user.email}",
-        )
-
-    def perform_destroy(self, instance):
-        title = instance.title
-        instance.delete()
-        ActivityLog.objects.create(
-            actor=self.request.user,
-            action="Deleted Meeting",
-            details=f"Meeting '{title}' deleted by {self.request.user.email}",
-        )
 
     def get_queryset(self):
         user = self.request.user
@@ -630,23 +561,6 @@ class TaskViewSet(viewsets.ModelViewSet):
         
         return Response(self.get_serializer(task).data)
 
-    def perform_update(self, serializer):
-        task = serializer.save()
-        ActivityLog.objects.create(
-            actor=self.request.user,
-            action="Updated Task",
-            details=f"Task '{task.title}' updated by {self.request.user.email}",
-        )
-
-    def perform_destroy(self, instance):
-        title = instance.title
-        instance.delete()
-        ActivityLog.objects.create(
-            actor=self.request.user,
-            action="Deleted Task",
-            details=f"Task '{title}' deleted by {self.request.user.email}",
-        )
-
 
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -682,24 +596,20 @@ class FirebaseLoginView(APIView):
             if not email:
                 return Response({"error": "Email not found in Firebase token"}, status=400)
 
-            try:
-                user = User.objects.get(email=email)
-            except User.DoesNotExist:
-                logger.warning(f"Rejected login for unregistered Firebase user: {email}")
-                return Response({"error": "This account is not registered"}, status=401)
+            # Get or create the user by email
+            user, created = User.objects.get_or_create(email=email)
 
-            if uid and not user.uid:
+            if created:
                 user.uid = uid
-                user.save(update_fields=['uid'])
+                user.save()
+                logger.info(f"New user created via login: {email}")
+            else:
+                if uid and not user.uid:
+                    user.uid = uid
+                    user.save()
 
             if not user.is_active:
                 return Response({"error": "Account is inactive"}, status=403)
-
-            ActivityLog.objects.create(
-                actor=user,
-                action="Logged In",
-                details=f"{user.name} signed in to Qmexai ERP.",
-            )
 
             # Return user data upon successful login
             return Response(UserSerializer(user).data)
@@ -720,57 +630,66 @@ class CreateEmployeeView(APIView):
     permission_classes = [IsCEOOrHR]
 
     def post(self, request):
-        email = str(request.data.get('email', '')).strip().lower()
+        email = (request.data.get('email') or '').strip().lower()
         password = request.data.get('password')
         role = request.data.get('role')
-        name = str(request.data.get('name', '')).strip()
-        department = str(request.data.get('department', '')).strip()
+        name = (request.data.get('name') or '').strip()
+        department = (request.data.get('department') or '').strip()
 
         if not all([email, password, role, name]):
             return Response({'error': 'Missing required fields'}, status=400)
         if role not in dict(User.ROLE_CHOICES):
             return Response({'error': 'Invalid employee role'}, status=400)
         if User.objects.filter(email=email).exists():
-            return Response({'error': 'An account with this email already exists'}, status=409)
+            return Response({'error': 'A user with this email already exists'}, status=400)
 
         try:
-            # 1. Create user in Firebase
+            name_parts = name.split(maxsplit=1)
+            first_name = name_parts[0]
+            last_name = name_parts[1] if len(name_parts) > 1 else ''
+
             firebase_user = firebase_auth.create_user(
                 email=email,
                 password=password,
-                display_name=name
+                display_name=name,
             )
 
-            first_name, _, last_name = name.partition(' ')
             try:
-                with transaction.atomic():
-                    user = User.objects.create_user(
-                        email=email,
-                        password=password,
-                        role=role,
-                        first_name=first_name,
-                        last_name=last_name,
-                        department=department or None,
-                        uid=firebase_user.uid,
-                    )
-                    ActivityLog.objects.create(
-                        actor=request.user,
-                        action="Created Employee",
-                        details=f"Employee {user.email} ({user.role}) created by {request.user.email}",
-                    )
+                user = User.objects.create_user(
+                    email=email,
+                    password=password,
+                    role=role,
+                    department=department,
+                    first_name=first_name,
+                    last_name=last_name,
+                    uid=firebase_user.uid,
+                )
             except Exception:
-                firebase_auth.delete_user(firebase_user.uid)
+                try:
+                    firebase_auth.delete_user(firebase_user.uid)
+                except Exception:
+                    logger.error("Could not roll back the Firebase user after Django creation failed", exc_info=True)
                 raise
+
+            ActivityLog.objects.create(
+                actor=request.user,
+                action="Created Employee",
+                details=f"Employee {name} <{email}> ({role}) created by {request.user.email}"
+            )
 
             return Response({
                 'message': 'Employee created successfully',
                 'email': user.email,
-                'password': password
+                'name': user.name,
+                'password': password,
+                'uid': user.uid,
             }, status=201)
 
+        except firebase_auth.EmailAlreadyExistsError:
+            return Response({'error': 'A Firebase user with this email already exists'}, status=409)
         except Exception as e:
             logger.error(f"Error creating employee: {e}", exc_info=True)
-            return Response({'error': str(e)}, status=500)
+            return Response({'error': 'Unable to create the employee account. Please try again.'}, status=500)
 
 
 # --- 4. DASHBOARD STATS VIEW ---

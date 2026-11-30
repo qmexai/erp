@@ -28,6 +28,8 @@
           <SidebarItem icon="projects" label="Projects"   to="/app/projects" />
         </template>
 
+        <SidebarItem icon="logs" label="Circulars" to="/app/circulars" />
+
         <div class="nav-section">Workspace</div>
         <SidebarItem icon="tasks"      label="Tasks"          to="/app/tasks" />
         <SidebarItem icon="calendar"   label="Meetings"       to="/app/meetings" />
@@ -126,6 +128,7 @@
               <template v-else>
                 <SidebarItem icon="projects" label="Projects"       to="/app/projects"      @click="mobileOpen=false" />
               </template>
+              <SidebarItem icon="logs"       label="Circulars"      to="/app/circulars"     @click="mobileOpen=false" />
               <SidebarItem icon="tasks"      label="Tasks"          to="/app/tasks"         @click="mobileOpen=false" />
               <SidebarItem icon="calendar"   label="Meetings"       to="/app/meetings"      @click="mobileOpen=false" />
               <SidebarItem icon="log-out"    label="Leave Requests" to="/app/leave-requests" @click="mobileOpen=false" />
@@ -194,6 +197,7 @@ const pageTitle = computed(() => {
     '/app/dashboard':     'Dashboard',
     '/app/leads':         'Leads',
     '/app/projects':      'Projects',
+    '/app/circulars':     'Circulars',
     '/app/finance':       'Finance',
     '/app/invoices':      'Invoices',
     '/app/tasks':         'Tasks',

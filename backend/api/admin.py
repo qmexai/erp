@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from .models import User, Project, Meeting, LeaveRequest, FinancialRecord, Lead, ActivityLog, Task, Invoice, LineItem
+from .models import User, Project, Meeting, LeaveRequest, FinancialRecord, Lead, ActivityLog, Task, Invoice, LineItem, Circular
 from .forms import UserChangeForm, UserCreationForm
 
 # --- 1. CUSTOM USER ADMIN ---
@@ -47,3 +47,4 @@ admin.site.register(ActivityLog)
 admin.site.register(Task)
 admin.site.register(Invoice)
 admin.site.register(LineItem)
+admin.site.register(Circular)

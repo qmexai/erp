@@ -24,6 +24,11 @@ const routes = [
         component: () => import('../views/Projects.vue')
       },
       {
+        path: 'circulars',
+        name: 'Circulars',
+        component: () => import('../views/Circulars.vue')
+      },
+      {
         path: 'leads',
         name: 'Leads',
         component: () => import('../views/Leads.vue'),

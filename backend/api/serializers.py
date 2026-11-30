@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Lead, Project, FinancialRecord, LeaveRequest, Meeting, Task, User, Invoice, LineItem, ActivityLog
+from .models import Lead, Project, FinancialRecord, LeaveRequest, Meeting, Task, User, Invoice, LineItem, ActivityLog, Circular
 
 class UserSerializer(serializers.ModelSerializer):
     name = serializers.ReadOnlyField()
@@ -19,6 +19,19 @@ class LeadSerializer(serializers.ModelSerializer):
     class Meta:
         model = Lead
         fields = '__all__'
+
+
+class CircularSerializer(serializers.ModelSerializer):
+    issued_by_name = serializers.ReadOnlyField(source='issued_by.name')
+
+    class Meta:
+        model = Circular
+        fields = [
+            'id', 'title', 'reference_number', 'issue_date', 'drive_link',
+            'description', 'issued_by', 'issued_by_name', 'created_at', 'updated_at'
+        ]
+        read_only_fields = ('reference_number', 'issued_by', 'created_at', 'updated_at')
+
 
 class ProjectSerializer(serializers.ModelSerializer):
     assigned_to = UserSerializer(many=True, read_only=True)

@@ -4,7 +4,7 @@ from rest_framework.routers import DefaultRouter
 from .views import (
     CreateEmployeeView, DashboardStatsView, FirebaseLoginView, ProfileView,
     LeadViewSet, ProjectViewSet, FinanceViewSet, LeaveViewSet, MeetingViewSet, TaskViewSet,
-    InvoiceViewSet, LineItemViewSet, ActivityLogViewSet, UserViewSet
+    InvoiceViewSet, LineItemViewSet, ActivityLogViewSet, UserViewSet, CircularViewSet
 )
 
 # Instantiate the router
@@ -20,6 +20,7 @@ router.register(r'tasks', TaskViewSet, basename='task')
 router.register(r'invoices', InvoiceViewSet, basename='invoice')
 router.register(r'lineitems', LineItemViewSet, basename='lineitem')
 router.register(r'activity-logs', ActivityLogViewSet, basename='activitylog')
+router.register(r'circulars', CircularViewSet, basename='circular')
 
 urlpatterns = [
     path('create-employee/', CreateEmployeeView.as_view(), name='create_employee'),

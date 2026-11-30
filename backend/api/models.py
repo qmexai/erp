@@ -254,6 +254,23 @@ class Lead(models.Model):
             )
 
 
+class Circular(models.Model):
+    title = models.CharField(max_length=255)
+    reference_number = models.CharField(max_length=50, unique=True, editable=False)
+    issue_date = models.DateField()
+    drive_link = models.URLField(max_length=1000)
+    description = models.TextField(blank=True)
+    issued_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='issued_circulars')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-issue_date', '-created_at']
+
+    def __str__(self):
+        return f"{self.reference_number} - {self.title}"
+
+
 # Task model for task assignment and self-tasks
 class Task(models.Model):
     title = models.CharField(max_length=255)
