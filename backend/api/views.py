@@ -15,9 +15,12 @@ from django.utils import timezone
 from django.db import transaction
 from datetime import timedelta
 import csv
-from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import letter
-from reportlab.lib.units import inch
+from reportlab.lib import colors
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.enums import TA_RIGHT
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, KeepTogether
+from xml.sax.saxutils import escape
 import io
 
 logger = logging.getLogger(__name__)
@@ -309,74 +312,163 @@ class InvoiceViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['get'], url_path='download-pdf')
     def download_pdf(self, request, pk=None):
         invoice = self.get_object()
-
-        # Create a file-like buffer to receive PDF data.
         buffer = io.BytesIO()
+        page_width, page_height = letter
+        navy = colors.HexColor('#17323D')
+        teal = colors.HexColor('#2E6268')
+        gold = colors.HexColor('#E5AE45')
+        ink = colors.HexColor('#26343A')
+        muted = colors.HexColor('#66767D')
+        line = colors.HexColor('#D9E1E3')
+        pale = colors.HexColor('#F3F6F5')
 
-        # Create the PDF object, using the buffer as its "file."
-        p = canvas.Canvas(buffer, pagesize=letter)
+        styles = getSampleStyleSheet()
+        styles.add(ParagraphStyle(
+            name='InvoiceLabel', parent=styles['Normal'], fontName='Helvetica-Bold',
+            fontSize=8, leading=11, textColor=muted, spaceAfter=3,
+        ))
+        styles.add(ParagraphStyle(
+            name='InvoiceValue', parent=styles['Normal'], fontName='Helvetica',
+            fontSize=10, leading=14, textColor=ink,
+        ))
+        styles.add(ParagraphStyle(
+            name='InvoiceItem', parent=styles['Normal'], fontName='Helvetica',
+            fontSize=9, leading=12, textColor=ink,
+        ))
+        styles.add(ParagraphStyle(
+            name='InvoiceRight', parent=styles['InvoiceItem'], alignment=TA_RIGHT,
+        ))
+        styles.add(ParagraphStyle(
+            name='InvoiceHead', parent=styles['InvoiceItem'], fontName='Helvetica-Bold',
+            fontSize=8, leading=10, textColor=colors.white,
+        ))
 
-        # Document Info
-        p.setTitle(f"Invoice {invoice.invoice_number}")
+        def money(value):
+            return f"${value:,.2f}"
 
-        # Header
-        p.setFont("Helvetica-Bold", 16)
-        p.drawString(inch, 10.5 * inch, "Qmexai ERP - INVOICE")
+        def draw_page(pdf_canvas, doc):
+            pdf_canvas.saveState()
+            pdf_canvas.setStrokeColor(line)
+            pdf_canvas.setLineWidth(0.7)
+            pdf_canvas.roundRect(25, 25, page_width - 50, page_height - 50, 8, stroke=1, fill=0)
+            pdf_canvas.setFillColor(navy)
+            pdf_canvas.roundRect(25, page_height - 125, page_width - 50, 100, 8, stroke=0, fill=1)
+            pdf_canvas.rect(25, page_height - 125, page_width - 50, 8, stroke=0, fill=1)
+            pdf_canvas.setFillColor(gold)
+            pdf_canvas.roundRect(45, page_height - 82, 34, 34, 8, stroke=0, fill=1)
+            pdf_canvas.setFillColor(navy)
+            pdf_canvas.setFont('Helvetica-Bold', 19)
+            pdf_canvas.drawCentredString(62, page_height - 72, 'Q')
+            pdf_canvas.setFillColor(colors.white)
+            pdf_canvas.setFont('Helvetica-Bold', 15)
+            pdf_canvas.drawString(91, page_height - 62, 'QMEXAI')
+            pdf_canvas.setFillColor(colors.HexColor('#C2D0D2'))
+            pdf_canvas.setFont('Helvetica', 8)
+            pdf_canvas.drawString(92, page_height - 78, 'ENTERPRISE OPERATIONS')
+            pdf_canvas.setFillColor(colors.white)
+            pdf_canvas.setFont('Helvetica-Bold', 20)
+            pdf_canvas.drawRightString(page_width - 47, page_height - 62, 'INVOICE')
+            pdf_canvas.setFillColor(colors.HexColor('#D8E2E2'))
+            pdf_canvas.setFont('Helvetica', 9)
+            pdf_canvas.drawRightString(page_width - 47, page_height - 80, invoice.invoice_number)
+            pdf_canvas.setStrokeColor(gold)
+            pdf_canvas.setLineWidth(2)
+            pdf_canvas.line(45, page_height - 106, page_width - 45, page_height - 106)
+            pdf_canvas.setStrokeColor(line)
+            pdf_canvas.setLineWidth(0.6)
+            pdf_canvas.line(45, 50, page_width - 45, 50)
+            pdf_canvas.setFillColor(muted)
+            pdf_canvas.setFont('Helvetica', 8)
+            pdf_canvas.drawString(45, 36, 'Thank you for your business.')
+            pdf_canvas.drawRightString(page_width - 45, 36, f'Page {doc.page}')
+            pdf_canvas.restoreState()
 
-        # Invoice Details
-        p.setFont("Helvetica", 12)
-        p.drawString(inch, 10 * inch, f"Invoice #: {invoice.invoice_number}")
-        p.drawString(inch, 9.8 * inch, f"Issue Date: {invoice.issue_date.strftime('%B %d, %Y')}")
-        p.drawString(inch, 9.6 * inch, f"Due Date: {invoice.due_date.strftime('%B %d, %Y')}")
-        p.drawString(inch, 9.4 * inch, f"Project: {invoice.project.name}")
-        p.drawString(inch, 9.2 * inch, f"Client: {invoice.project.client}")
+        doc = SimpleDocTemplate(
+            buffer, pagesize=letter, rightMargin=45, leftMargin=45,
+            topMargin=145, bottomMargin=68, title=f'Invoice {invoice.invoice_number}',
+            author='Qmexai ERP',
+        )
+        story = [Spacer(1, 8)]
 
-        # Line Items Table Header
-        p.setFont("Helvetica-Bold", 12)
-        y_position = 8.5 * inch
-        p.drawString(inch, y_position, "Description")
-        p.drawString(4 * inch, y_position, "Quantity")
-        p.drawString(5 * inch, y_position, "Unit Price")
-        p.drawString(6 * inch, y_position, "Total")
-        p.line(inch, y_position - 0.1 * inch, 7.5 * inch, y_position - 0.1 * inch)
+        def detail(label, value):
+            return [
+                Paragraph(escape(label.upper()), styles['InvoiceLabel']),
+                Paragraph(escape(str(value or '—')), styles['InvoiceValue']),
+            ]
 
-        # Line Items
-        p.setFont("Helvetica", 11)
-        y_position -= 0.3 * inch
-        line_items = invoice.line_items.all()
-        for item in line_items:
-            p.drawString(inch, y_position, item.description)
-            p.drawString(4.2 * inch, y_position, str(item.quantity))
-            p.drawString(5.2 * inch, y_position, f"${item.unit_price:,.2f}")
-            p.drawString(6.2 * inch, y_position, f"${item.total:,.2f}")
-            y_position -= 0.3 * inch
-        
-        p.line(inch, y_position + 0.1 * inch, 7.5 * inch, y_position + 0.1 * inch)
+        details = Table([
+            [detail('Bill to', invoice.project.client), detail('Project', invoice.project.name)],
+            [detail('Issue date', invoice.issue_date.strftime('%B %d, %Y')),
+             detail('Due date', invoice.due_date.strftime('%B %d, %Y'))],
+            [detail('Payment status', invoice.status),
+             detail('Payment method', invoice.payment_method or '—')],
+        ], colWidths=[261, 261], hAlign='LEFT')
+        details.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, -1), pale),
+            ('BOX', (0, 0), (-1, -1), 0.8, line),
+            ('INNERGRID', (0, 0), (-1, -1), 0.5, line),
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 12),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 12),
+            ('TOPPADDING', (0, 0), (-1, -1), 10),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 10),
+        ]))
+        story.extend([details, Spacer(1, 24)])
 
-        # Totals
-        y_position -= 0.3 * inch
-        p.setFont("Helvetica-Bold", 12)
-        p.drawString(5 * inch, y_position, "Subtotal:")
-        p.drawString(6.2 * inch, y_position, f"${invoice.sub_total:,.2f}")
-        y_position -= 0.3 * inch
-        p.drawString(5 * inch, y_position, "Discount:")
-        p.drawString(6.2 * inch, y_position, f"- ${invoice.discount:,.2f}")
-        y_position -= 0.3 * inch
-        p.setFont("Helvetica-Bold", 14)
-        p.drawString(5 * inch, y_position, "Total:")
-        p.drawString(6.2 * inch, y_position, f"${invoice.total_amount:,.2f}")
+        item_rows = [[
+            Paragraph('DESCRIPTION', styles['InvoiceHead']),
+            Paragraph('QTY', styles['InvoiceHead']),
+            Paragraph('UNIT PRICE', styles['InvoiceHead']),
+            Paragraph('AMOUNT', styles['InvoiceHead']),
+        ]]
+        for item in invoice.line_items.all():
+            item_rows.append([
+                Paragraph(escape(item.description), styles['InvoiceItem']),
+                Paragraph(str(item.quantity), styles['InvoiceRight']),
+                Paragraph(money(item.unit_price), styles['InvoiceRight']),
+                Paragraph(money(item.total), styles['InvoiceRight']),
+            ])
 
-        # Footer
-        p.setFont("Helvetica-Oblique", 9)
-        p.drawString(inch, 1 * inch, "Thank you for your business!")
-        p.drawString(inch, 0.8 * inch, "Qmexai - Your Partner in Innovation")
+        items = Table(item_rows, colWidths=[282, 50, 95, 95], repeatRows=1, hAlign='LEFT')
+        items.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, 0), teal),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+            ('BOX', (0, 0), (-1, -1), 0.8, line),
+            ('LINEBELOW', (0, 0), (-1, 0), 0.8, teal),
+            ('LINEBELOW', (0, 1), (-1, -1), 0.45, line),
+            ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, pale]),
+            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 10),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 10),
+            ('TOPPADDING', (0, 0), (-1, -1), 9),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 9),
+        ]))
+        story.extend([items, Spacer(1, 18)])
 
-        # Close the PDF object cleanly.
-        p.showPage()
-        p.save()
+        totals = Table([
+            [Paragraph('Subtotal', styles['InvoiceItem']), Paragraph(money(invoice.sub_total), styles['InvoiceRight'])],
+            [Paragraph('Discount', styles['InvoiceItem']), Paragraph(f'- {money(invoice.discount)}', styles['InvoiceRight'])],
+            [Paragraph('<b>TOTAL DUE</b>', styles['InvoiceItem']), Paragraph(f'<b>{money(invoice.total_amount)}</b>', styles['InvoiceRight'])],
+        ], colWidths=[155, 125], hAlign='RIGHT')
+        totals.setStyle(TableStyle([
+            ('BOX', (0, 0), (-1, -1), 0.8, line),
+            ('LINEABOVE', (0, 2), (-1, 2), 1.2, gold),
+            ('BACKGROUND', (0, 2), (-1, 2), pale),
+            ('TEXTCOLOR', (0, 2), (-1, 2), navy),
+            ('ALIGN', (1, 0), (1, -1), 'RIGHT'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 10),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 10),
+            ('TOPPADDING', (0, 0), (-1, -1), 8),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
+        ]))
+        story.append(KeepTogether([totals, Spacer(1, 20)]))
+        if invoice.transaction_id:
+            story.append(Paragraph(
+                f"<b>Transaction reference:</b> {escape(invoice.transaction_id)}",
+                styles['InvoiceItem'],
+            ))
 
-        # FileResponse sets the Content-Disposition header so that browsers
-        # present the option to save the file.
+        doc.build(story, onFirstPage=draw_page, onLaterPages=draw_page)
         buffer.seek(0)
         response = HttpResponse(buffer, content_type='application/pdf')
         response['Content-Disposition'] = f'attachment; filename="invoice_{invoice.invoice_number}.pdf"'

@@ -9,7 +9,7 @@
       <button @click="downloadCSV" class="panel-btn">Export CSV</button>
     </div>
 
-    <div class="panel-bd !p-0 overflow-x-auto">
+    <div class="panel-bd p-0! overflow-x-auto">
       <table class="tbl w-full m-0">
         <thead>
           <tr>
@@ -34,7 +34,7 @@
               <select 
                 v-model="project.status" 
                 @change="updateProjectStatus(project, $event.target.value)"
-                class="bg-[var(--qx-bg1)] border border-[var(--qx-border)] text-[var(--qx-text1)] rounded px-1 py-0.5 text-[11px] outline-none"
+                class="bg-(--qx-bg1) border border-(--qx-border) text-(--qx-text1) rounded px-1 py-0.5 text-[11px] outline-none"
                 :class="getStatusClass(project.status)"
               >
                 <option value="Not Started">Not Started</option>
@@ -46,11 +46,11 @@
             </td>
             <td>
               <div class="flex items-center -space-x-2">
-                <div v-if="!project.assigned_to?.length" class="text-[var(--qx-text3)] text-xs">—</div>
+                <div v-if="!project.assigned_to?.length" class="text-(--qx-text3) text-xs">—</div>
                 <div v-for="user in project.assigned_to" :key="user.id" class="relative group/avatar" :title="user.email">
                   <div 
                     :style="{ backgroundColor: getAvatarColor(user.id) }"
-                    class="w-6 h-6 rounded-full flex items-center justify-center text-white text-[9px] font-bold border-2 border-[var(--qx-bg1)] shadow-sm"
+                    class="w-6 h-6 rounded-full flex items-center justify-center text-white text-[9px] font-bold border-2 border-(--qx-bg1) shadow-sm"
                   >
                     {{ getInitials(user.name || user.email) }}
                   </div>
@@ -58,7 +58,7 @@
               </div>
             </td>
             <td>
-              <button @click="openEditModal(project)" class="text-[var(--qx-blue)] hover:underline font-medium text-[12px]">Edit</button>
+              <button @click="openEditModal(project)" class="text-(--qx-blue) hover:underline font-medium text-[12px]">Edit</button>
             </td>
           </tr>
           <tr v-if="!projects.length">
@@ -69,37 +69,37 @@
     </div>
 
     <div v-if="showEditModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" @click.self="closeEditModal">
-      <div class="bg-[var(--qx-bg1)] border border-[var(--qx-border)] w-full max-w-lg shadow-2xl rounded-2xl p-6">
-        <h3 class="text-lg font-bold text-[var(--qx-text1)] mb-5 flex items-center gap-2">
+      <div class="bg-(--qx-bg1) border border-(--qx-border) w-full max-w-2xl max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden shadow-2xl rounded-2xl p-4 sm:p-6">
+        <h3 class="text-lg font-bold text-(--qx-text1) mb-5 flex items-center gap-2">
           <span class="accent blue"></span> Update Project
         </h3>
-        <form @submit.prevent="updateProject" class="space-y-4">
+        <form @submit.prevent="updateProject" class="min-h-0 overflow-y-auto pr-1 space-y-4">
           <div>
             <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Project Name</label>
-            <input v-model="editingProject.name" type="text" class="w-full bg-[var(--qx-bg2)] border border-[var(--qx-border)] rounded-lg py-2 px-3 text-white text-[13px]">
+            <input v-model="editingProject.name" type="text" class="w-full bg-(--qx-bg2) border border-(--qx-border) rounded-lg py-2 px-3 text-white text-[13px]">
           </div>
-          <div class="grid grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Client</label>
-              <input v-model="editingProject.client" type="text" class="w-full bg-[var(--qx-bg2)] border border-[var(--qx-border)] rounded-lg py-2 px-3 text-white text-[13px]">
+              <input v-model="editingProject.client" type="text" class="w-full bg-(--qx-bg2) border border-(--qx-border) rounded-lg py-2 px-3 text-white text-[13px]">
             </div>
             <div>
               <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Company</label>
-              <input v-model="editingProject.company" type="text" class="w-full bg-[var(--qx-bg2)] border border-[var(--qx-border)] rounded-lg py-2 px-3 text-white text-[13px]">
+              <input v-model="editingProject.company" type="text" class="w-full bg-(--qx-bg2) border border-(--qx-border) rounded-lg py-2 px-3 text-white text-[13px]">
             </div>
           </div>
           <div>
             <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Phone Number</label>
-            <input v-model="editingProject.phone" type="text" class="w-full bg-[var(--qx-bg2)] border border-[var(--qx-border)] rounded-lg py-2 px-3 text-white text-[13px]">
+            <input v-model="editingProject.phone" type="text" class="w-full bg-(--qx-bg2) border border-(--qx-border) rounded-lg py-2 px-3 text-white text-[13px]">
           </div>
           <div>
             <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Description</label>
-            <textarea v-model="editingProject.description" class="w-full bg-[var(--qx-bg2)] border border-[var(--qx-border)] rounded-lg py-2 px-3 text-white text-[13px]" rows="3"></textarea>
+            <textarea v-model="editingProject.description" class="w-full bg-(--qx-bg2) border border-(--qx-border) rounded-lg py-2 px-3 text-white text-[13px]" rows="3"></textarea>
           </div>
-          <div class="grid grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Status</label>
-              <select v-model="editingProject.status" class="w-full bg-[var(--qx-bg2)] border border-[var(--qx-border)] rounded-lg py-2 px-3 text-white text-[13px]">
+              <select v-model="editingProject.status" class="w-full bg-(--qx-bg2) border border-(--qx-border) rounded-lg py-2 px-3 text-white text-[13px]">
                 <option value="Not Started">Not Started</option>
                 <option value="Active">Active</option>
                 <option value="On Hold">On Hold</option>
@@ -109,14 +109,14 @@
             </div>
             <div>
               <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Assign Team</label>
-              <select multiple v-model="editingProject.assigned_to" class="w-full bg-[var(--qx-bg2)] border border-[var(--qx-border)] rounded-lg py-2 px-3 text-white h-24 text-[13px]">
+              <select multiple v-model="editingProject.assigned_to" class="w-full bg-(--qx-bg2) border border-(--qx-border) rounded-lg py-2 px-3 text-white h-24 text-[13px]">
                 <option v-for="user in allUsers" :key="user.id" :value="user.id">{{ user.email }}</option>
               </select>
             </div>
           </div>
-          <div class="mt-6 flex justify-end gap-3 pt-4 border-t border-white/5">
+          <div class="sticky bottom-0 mt-2 flex justify-end gap-3 border-t border-white/10 bg-(--qx-bg1) pt-4 pb-1">
             <button type="button" @click="closeEditModal" class="px-4 py-2 text-slate-400 text-sm">Cancel</button>
-            <button type="submit" class="px-6 py-2 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-500 transition-colors">Save Changes</button>
+            <button type="submit" class="min-h-10 px-6 py-2 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-500 transition-colors">Save Changes</button>
           </div>
         </form>
       </div>

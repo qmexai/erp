@@ -10,6 +10,14 @@ app.use(createPinia())
 app.use(router)
 app.use(VueApexCharts)
 
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+	window.addEventListener('load', () => {
+		navigator.serviceWorker.register('/service-worker.js').catch((error) => {
+			console.error('Service worker registration failed:', error)
+		})
+	})
+}
+
 // Global error handler for Vue
 app.config.errorHandler = (err, vm, info) => {
 	// eslint-disable-next-line no-console

@@ -3,7 +3,7 @@
 /* ── Custom Global Scrollbars ── */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(99, 102, 241, 0.35) rgba(7, 7, 9, 0.2);
+  scrollbar-color: rgba(105, 170, 164, 0.38) rgba(16, 26, 34, 0.25);
 }
 
 ::-webkit-scrollbar {
@@ -11,14 +11,14 @@
   height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(7, 7, 9, 0.2);
+  background: rgba(16, 26, 34, 0.25);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(99, 102, 241, 0.3);
+  background: rgba(105, 170, 164, 0.34);
   border-radius: 10px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(99, 102, 241, 0.5);
+  background: rgba(105, 170, 164, 0.55);
 }
 
 /* ── Global Typography & Background Adjustments ── */
@@ -26,8 +26,8 @@ body {
   accent-color: var(--qx-blue) !important;
   background-color: var(--qx-bg0);
   background-image: 
-    radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.04) 0px, transparent 50%),
-    radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.04) 0px, transparent 50%);
+    radial-gradient(at 0% 0%, rgba(105, 170, 164, 0.07) 0px, transparent 48%),
+    radial-gradient(at 100% 100%, rgba(229, 174, 69, 0.045) 0px, transparent 48%);
   background-attachment: fixed;
   font-size: 13px !important;
 }
@@ -47,9 +47,9 @@ body {
 }
 
 :where(input:focus, select:focus, textarea:focus) {
-  border-color: rgba(99, 102, 241, 0.6);
+  border-color: rgba(105, 170, 164, 0.7);
   background: rgba(255, 255, 255, 0.05);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2), inset 0 1.5px 3px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 0 0 3px rgba(105, 170, 164, 0.18), inset 0 1.5px 3px rgba(0, 0, 0, 0.4);
 }
 
 :where(select option) {
@@ -140,12 +140,12 @@ body {
 button[type="submit"],
 .btn-primary,
 button.bg-blue-600 {
-  background: linear-gradient(135deg, var(--qx-blue) 0%, #4f46e5 100%) !important;
+  background: linear-gradient(135deg, var(--qx-blue) 0%, #397b78 100%) !important;
   color: #fff !important;
   border: none !important;
   font-weight: 600 !important;
   border-radius: 10px !important;
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3) !important;
+  box-shadow: 0 4px 12px rgba(105, 170, 164, 0.22) !important;
   cursor: pointer !important;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
@@ -154,7 +154,7 @@ button[type="submit"]:hover,
 .btn-primary:hover,
 button.bg-blue-600:hover {
   transform: translateY(-1px) scale(1.01) !important;
-  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.45) !important;
+  box-shadow: 0 6px 18px rgba(105, 170, 164, 0.34) !important;
 }
 
 button[type="submit"]:active,
@@ -245,12 +245,12 @@ div[class*="w-\[500px\]"][class*="bg-"] {
   display: block; width: 3px; height: 14px;
   border-radius: 3px; flex-shrink: 0;
 }
-.accent.blue   { background: #6366f1; box-shadow: 0 0 10px rgba(99, 102, 241, 0.4); }
+.accent.blue   { background: var(--qx-blue); box-shadow: 0 0 10px rgba(105, 170, 164, 0.35); }
 .accent.green  { background: #10b981; box-shadow: 0 0 10px rgba(16, 185, 129, 0.4); }
 .accent.amber  { background: #f59e0b; box-shadow: 0 0 10px rgba(245, 158, 11, 0.4); }
-.accent.violet { background: #a855f7; box-shadow: 0 0 10px rgba(168, 85, 247, 0.4); }
+.accent.violet { background: var(--qx-violet); box-shadow: 0 0 10px rgba(120, 170, 168, 0.35); }
 .accent.red    { background: #f43f5e; box-shadow: 0 0 10px rgba(244, 63, 94, 0.4); }
-.accent.indigo { background: #4f46e5; box-shadow: 0 0 10px rgba(79, 70, 229, 0.4); }
+.accent.indigo { background: var(--qx-blue); box-shadow: 0 0 10px rgba(105, 170, 164, 0.35); }
 
 .panel-btn {
   font-size: 11.5px; font-weight: 600; color: #94a3b8; cursor: pointer;
@@ -303,8 +303,8 @@ div[class*="w-\[500px\]"][class*="bg-"] {
   backdrop-filter: blur(16px);
 }
 .bento-card:hover {
-  border-color: rgba(99, 102, 241, 0.2);
-  box-shadow: 0 6px 24px 0 rgba(99, 102, 241, 0.1);
+  border-color: rgba(105, 170, 164, 0.25);
+  box-shadow: 0 6px 24px 0 rgba(105, 170, 164, 0.1);
   transform: translateY(-2px) scale(1.008);
 }
 
@@ -317,16 +317,16 @@ div[class*="w-\[500px\]"][class*="bg-"] {
 .badge::before { content: ''; width: 4px; height: 4px; border-radius: 50%; }
 .badge.active  { background: rgba(16, 185, 129, 0.1); color: #34d399; } .badge.active::before  { background: #10b981; }
 .badge.review  { background: rgba(245, 158, 11, 0.1);  color: #fbbf24; } .badge.review::before  { background: #f59e0b; }
-.badge.pending { background: rgba(168, 85, 247, 0.1);  color: #c084fc; } .badge.pending::before { background: #a855f7; }
+.badge.pending { background: rgba(120, 170, 168, 0.12); color: #a5d3d0; } .badge.pending::before { background: #78aaa8; }
 .badge.closed  { background: rgba(255, 255, 255, 0.04); color: #94a3b8; } .badge.closed::before  { background: #64748b; }
-.badge.open    { background: rgba(99, 102, 241, 0.1);  color: #818cf8; } .badge.open::before    { background: #6366f1; }
+.badge.open    { background: rgba(105, 170, 164, 0.13); color: #91c9c4; } .badge.open::before { background: #69aaa4; }
 .badge.leave   { background: rgba(244, 63, 94, 0.1);   color: #fb7185; } .badge.leave::before   { background: #f43f5e; }
 
 .status-badge {
   @apply px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border;
 }
 .status-badge.closed { background: rgba(16, 185, 129, 0.06); color: #34d399; border-color: rgba(16, 185, 129, 0.12); }
-.status-badge.open { background: rgba(99, 102, 241, 0.06); color: #818cf8; border-color: rgba(99, 102, 241, 0.12); }
+.status-badge.open { background: rgba(105, 170, 164, 0.08); color: #91c9c4; border-color: rgba(105, 170, 164, 0.16); }
 .status-badge.not-interested { background: rgba(244, 63, 94, 0.06); color: #fb7185; border-color: rgba(244, 63, 94, 0.12); }
 .status-badge.not-started { background: rgba(255, 255, 255, 0.03); color: #94a3b8; border-color: rgba(255, 255, 255, 0.06); }
 
@@ -338,8 +338,8 @@ div[class*="w-\[500px\]"][class*="bg-"] {
   transform: translateY(-2px) !important;
 }
 .stat-card.blue:hover {
-  border-color: rgba(99, 102, 241, 0.25) !important;
-  box-shadow: 0 10px 24px rgba(99, 102, 241, 0.08) !important;
+  border-color: rgba(105, 170, 164, 0.25) !important;
+  box-shadow: 0 10px 24px rgba(105, 170, 164, 0.08) !important;
 }
 .stat-card.green:hover {
   border-color: rgba(16, 185, 129, 0.25) !important;
@@ -350,15 +350,15 @@ div[class*="w-\[500px\]"][class*="bg-"] {
   box-shadow: 0 10px 24px rgba(245, 158, 11, 0.08) !important;
 }
 .stat-card.violet:hover {
-  border-color: rgba(168, 85, 247, 0.25) !important;
-  box-shadow: 0 10px 24px rgba(168, 85, 247, 0.08) !important;
+  border-color: rgba(120, 170, 168, 0.25) !important;
+  box-shadow: 0 10px 24px rgba(120, 170, 168, 0.08) !important;
 }
 
 /* ── Premium Loading Spinner ── */
 .qx-spinner {
   width: 28px;
   height: 28px;
-  border: 2.5px solid rgba(99, 102, 241, 0.1);
+  border: 2.5px solid rgba(105, 170, 164, 0.12);
   border-radius: 50%;
   border-top-color: var(--qx-blue);
   animation: qxSpin 0.7s linear infinite;
@@ -367,4 +367,25 @@ div[class*="w-\[500px\]"][class*="bg-"] {
 
 @keyframes qxSpin {
   to { transform: rotate(360deg); }
+}
+
+html { min-width: 320px; min-height: 100%; background: var(--qx-bg0); }
+body { min-width: 320px; min-height: 100vh; min-height: 100dvh; overflow-x: hidden; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button { touch-action: manipulation; }
+
+@media (max-width: 768px) {
+  .panel { border-radius: 12px; }
+  .panel-bd { min-width: 0; padding: 12px; }
+  .tbl { display: block; width: 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+  .tbl th, .tbl td { white-space: nowrap; }
+  input, select, textarea { scroll-margin-bottom: 24px; }
+}
+
+@media (max-width: 600px) {
+  :where(input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="date"], select:not(.status-select), textarea) {
+    font-size: 16px;
+  }
+  .panel-hd { gap: 10px; padding: 12px; }
+  .panel-title { font-size: 11px; }
 }

@@ -44,6 +44,9 @@
       <!-- Bottom -->
       <div class="sidebar-footer">
         <SidebarItem icon="settings" label="Settings" to="/app/settings" />
+        <button v-if="installAvailable" class="install-app-btn" type="button" @click="installApp">
+          <span aria-hidden="true">↓</span><span>Install app</span>
+        </button>
         <div class="sidebar-user">
           <div class="user-avatar">{{ userInitials }}</div>
           <div class="user-info">
@@ -136,6 +139,9 @@
                 <SidebarItem icon="logs"     label="Activity Log"   to="/app/activity-log"  @click="mobileOpen=false" />
               </template>
               <SidebarItem icon="settings"   label="Settings"       to="/app/settings"      @click="mobileOpen=false" />
+              <button v-if="installAvailable" class="install-app-btn mobile-install" type="button" @click="installApp">
+                <span aria-hidden="true">↓</span><span>Install app</span>
+              </button>
             </nav>
           </aside>
         </div>
@@ -150,7 +156,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import SidebarItem from '../components/SidebarItem.vue'
@@ -160,6 +166,23 @@ const router  = useRouter()
 const route   = useRoute()
 
 const mobileOpen = ref(false)
+const installPrompt = ref(null)
+const installAvailable = computed(() => Boolean(installPrompt.value))
+
+const captureInstallPrompt = (event) => {
+  event.preventDefault()
+  installPrompt.value = event
+}
+
+const installApp = async () => {
+  if (!installPrompt.value) return
+  await installPrompt.value.prompt()
+  await installPrompt.value.userChoice
+  installPrompt.value = null
+}
+
+onMounted(() => window.addEventListener('beforeinstallprompt', captureInstallPrompt))
+onBeforeUnmount(() => window.removeEventListener('beforeinstallprompt', captureInstallPrompt))
 
 const isCEOOrHR = computed(() =>
   auth.user?.role === 'CEO' || auth.user?.role === 'HR'
@@ -223,27 +246,27 @@ function handleLogout() {
 
 /* ── Global CSS vars injected at root so SidebarItem.vue can use them ── */
 :root {
-  --qx-bg0:     #070709;
-  --qx-bg1:     #0f0f16;
-  --qx-bg2:     #171722;
-  --qx-bg3:     #1f1f2e;
-  --qx-border:  rgba(255, 255, 255, 0.05);
-  --qx-border2: rgba(255, 255, 255, 0.09);
-  --qx-border3: rgba(255, 255, 255, 0.16);
-  --qx-text1:   #f8fafc;
-  --qx-text2:   #94a3b8;
-  --qx-text3:   #64748b;
-  --qx-blue:    #6366f1;
-  --qx-blue-d:  rgba(99, 102, 241, 0.12);
-  --qx-blue-g:  rgba(99, 102, 241, 0.24);
+  --qx-bg0:     #101a22;
+  --qx-bg1:     #15232c;
+  --qx-bg2:     #1c2d36;
+  --qx-bg3:     #263b43;
+  --qx-border:  rgba(213, 229, 229, 0.08);
+  --qx-border2: rgba(213, 229, 229, 0.13);
+  --qx-border3: rgba(213, 229, 229, 0.22);
+  --qx-text1:   #f2f6f5;
+  --qx-text2:   #a9b9bd;
+  --qx-text3:   #788d93;
+  --qx-blue:    #69aaa4;
+  --qx-blue-d:  rgba(105, 170, 164, 0.13);
+  --qx-blue-g:  rgba(105, 170, 164, 0.25);
   --qx-green:   #10b981;
   --qx-green-d: rgba(16, 185, 129, 0.12);
   --qx-amber:   #f59e0b;
   --qx-amber-d: rgba(245, 158, 11, 0.12);
   --qx-red:     #f43f5e;
   --qx-red-d:   rgba(244, 63, 94, 0.12);
-  --qx-violet:  #a855f7;
-  --qx-violet-d:rgba(168, 85, 247, 0.12);
+  --qx-violet:  #78aaa8;
+  --qx-violet-d:rgba(120, 170, 168, 0.13);
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -293,7 +316,7 @@ body {
 }
 .logo-mark {
   width: 30px; height: 30px;
-  background: linear-gradient(135deg, #4f8ef7, #a78bfa);
+  background: linear-gradient(135deg, #69aaa4, #e5ae45);
   border-radius: 8px;
   display: flex; align-items: center; justify-content: center;
   font-size: 12px; font-weight: 700; color: #fff; letter-spacing: -.5px;
@@ -325,6 +348,10 @@ body {
   flex-direction: column;
   gap: 4px;
 }
+.install-app-btn { display:flex; align-items:center; gap:9px; min-height:36px; padding:0 12px; border:1px solid rgba(245,181,68,.22); border-radius:8px; color:#f5b544; background:rgba(245,181,68,.07); font:600 11px 'Plus Jakarta Sans',sans-serif; cursor:pointer; }
+.install-app-btn span:first-child { font-size:17px; line-height:1; }
+.install-app-btn:hover { background:rgba(245,181,68,.13); }
+.mobile-install { margin:8px 10px 12px; }
 .sidebar-user {
   display: flex;
   align-items: center;
@@ -339,7 +366,7 @@ body {
 .sidebar-user:hover { border-color: var(--qx-border2); }
 .user-avatar {
   width: 30px; height: 30px; border-radius: 50%;
-  background: linear-gradient(135deg, #4f8ef7, #a78bfa);
+  background: linear-gradient(135deg, #69aaa4, #e5ae45);
   display: flex; align-items: center; justify-content: center;
   font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0;
 }
@@ -448,8 +475,11 @@ body {
 .qx-page {
   flex: 1;
   padding: 28px;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom));
   max-width: 1400px;
   width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
   margin: 0 auto;
 }
 
@@ -483,7 +513,7 @@ body {
   .qx-sidebar     { display: none; }
   .qx-main-wrap   { margin-left: 0; }
   .mobile-menu-btn { display: flex; }
-  .qx-page        { padding: 16px; }
+  .qx-page        { padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); }
   .topbar-title   { font-size: 12px; }
   .topbar-user-info { display: none; }
   .topbar-user { padding-right: 5px; }
