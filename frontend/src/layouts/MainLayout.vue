@@ -120,7 +120,7 @@
                 <span class="logo-tag">ERP</span>
               </div>
             </div>
-            <nav style="padding: 0 10px; display: flex; flex-direction: column; gap: 2px;">
+            <nav class="mobile-nav">
               <SidebarItem icon="dashboard" label="Dashboard"      to="/app/dashboard"     @click="mobileOpen=false" />
               <template v-if="isCEOOrHR">
                 <SidebarItem icon="leads"    label="Leads"          to="/app/leads"         @click="mobileOpen=false" />
@@ -143,6 +143,23 @@
                 <span aria-hidden="true">↓</span><span>Install app</span>
               </button>
             </nav>
+            <div class="mobile-account-footer">
+              <div class="mobile-account-user">
+                <div class="user-avatar">{{ userInitials }}</div>
+                <div class="user-info">
+                  <div class="user-name">{{ displayName }}</div>
+                  <div class="user-role">{{ designation }}</div>
+                </div>
+              </div>
+              <button class="mobile-logout-btn" type="button" @click="handleLogout">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                  <polyline points="16 17 21 12 16 7"/>
+                  <line x1="21" y1="12" x2="9" y2="12"/>
+                </svg>
+                <span>Log out</span>
+              </button>
+            </div>
           </aside>
         </div>
       </transition>
@@ -236,6 +253,7 @@ const pageTitle = computed(() => {
 })
 
 function handleLogout() {
+  mobileOpen.value = false
   auth.logout()
   router.push('/')
 }
@@ -501,15 +519,22 @@ body {
 }
 .mobile-drawer {
   width: 240px; height: 100%;
+  display: flex;
+  flex-direction: column;
   background: var(--qx-bg1);
   border-right: 1px solid var(--qx-border2);
-  overflow-y: auto;
+  overflow: hidden;
 }
+.mobile-nav { flex:1; min-height:0; overflow-y:auto; padding:0 10px 12px; display:flex; flex-direction:column; gap:2px; overscroll-behavior:contain; }
+.mobile-account-footer { flex-shrink:0; display:grid; gap:10px; padding:12px 14px calc(12px + env(safe-area-inset-bottom)); border-top:1px solid var(--qx-border2); background:var(--qx-bg1); }
+.mobile-account-user { display:flex; align-items:center; gap:10px; min-width:0; }
+.mobile-logout-btn { display:flex; align-items:center; justify-content:center; gap:9px; width:100%; min-height:42px; border:1px solid rgba(244,63,94,.22); border-radius:9px; color:#fda4af; background:rgba(244,63,94,.08); font:700 12px 'Plus Jakarta Sans',sans-serif; cursor:pointer; }
+.mobile-logout-btn:hover { background:rgba(244,63,94,.14); }
 .drawer-enter-active, .drawer-leave-active { transition: opacity .2s; }
 .drawer-enter-from, .drawer-leave-to { opacity: 0; }
 
 /* ── Responsive ──────────────────────────────────────────── */
-@media (max-width: 768px) {
+@media (max-width: 900px) {
   .qx-sidebar     { display: none; }
   .qx-main-wrap   { margin-left: 0; }
   .mobile-menu-btn { display: flex; }

@@ -69,16 +69,17 @@
     </div>
 
     <div v-if="showEditModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" @click.self="closeEditModal">
-      <div class="bg-(--qx-bg1) border border-(--qx-border) w-full max-w-2xl max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden shadow-2xl rounded-2xl p-4 sm:p-6">
+      <div class="bg-(--qx-bg1) border border-(--qx-border) w-full max-w-2xl h-[min(90dvh,760px)] flex flex-col overflow-hidden shadow-2xl rounded-2xl p-4 sm:p-6">
         <h3 class="text-lg font-bold text-(--qx-text1) mb-5 flex items-center gap-2">
           <span class="accent blue"></span> Update Project
         </h3>
-        <form @submit.prevent="updateProject" class="min-h-0 overflow-y-auto pr-1 space-y-4">
-          <div>
+        <form @submit.prevent="updateProject" class="flex min-h-0 flex-1 flex-col">
+          <div class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-1 pb-4">
+            <div>
             <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Project Name</label>
             <input v-model="editingProject.name" type="text" class="w-full bg-(--qx-bg2) border border-(--qx-border) rounded-lg py-2 px-3 text-white text-[13px]">
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Client</label>
               <input v-model="editingProject.client" type="text" class="w-full bg-(--qx-bg2) border border-(--qx-border) rounded-lg py-2 px-3 text-white text-[13px]">
@@ -87,16 +88,16 @@
               <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Company</label>
               <input v-model="editingProject.company" type="text" class="w-full bg-(--qx-bg2) border border-(--qx-border) rounded-lg py-2 px-3 text-white text-[13px]">
             </div>
-          </div>
-          <div>
+            </div>
+            <div>
             <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Phone Number</label>
             <input v-model="editingProject.phone" type="text" class="w-full bg-(--qx-bg2) border border-(--qx-border) rounded-lg py-2 px-3 text-white text-[13px]">
-          </div>
-          <div>
+            </div>
+            <div>
             <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Description</label>
             <textarea v-model="editingProject.description" class="w-full bg-(--qx-bg2) border border-(--qx-border) rounded-lg py-2 px-3 text-white text-[13px]" rows="3"></textarea>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Status</label>
               <select v-model="editingProject.status" class="w-full bg-(--qx-bg2) border border-(--qx-border) rounded-lg py-2 px-3 text-white text-[13px]">
@@ -113,8 +114,9 @@
                 <option v-for="user in allUsers" :key="user.id" :value="user.id">{{ user.email }}</option>
               </select>
             </div>
+            </div>
           </div>
-          <div class="sticky bottom-0 mt-2 flex justify-end gap-3 border-t border-white/10 bg-(--qx-bg1) pt-4 pb-1">
+          <div class="flex shrink-0 justify-end gap-3 border-t border-white/10 bg-(--qx-bg1) pt-4 pb-1">
             <button type="button" @click="closeEditModal" class="px-4 py-2 text-slate-400 text-sm">Cancel</button>
             <button type="submit" class="min-h-10 px-6 py-2 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-500 transition-colors">Save Changes</button>
           </div>
